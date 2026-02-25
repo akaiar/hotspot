@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MikroTik Hotspot Active Users</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background-color: #e7f3ff;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            border-left: 4px solid #2196F3;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .bytes {
+            font-family: monospace;
+        }
+        
+        .refresh-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        .refresh-btn:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hotspot Active Users</h1>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Active Users</div>
+                <div class="stat-value" id="active-users-count">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Bytes In</div>
+                <div class="stat-value" id="total-bytes-in">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Bytes Out</div>
+                <div class="stat-value" id="total-bytes-out">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Connected Devices</div>
+                <div class="stat-value" id="connected-devices">0</div>
+            </div>
+        </div>
+        
+        <button class="refresh-btn" onclick="refreshStatus()">Refresh Data</button>
+        
+        <table id="users-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>IP Address</th>
+                    <th>MAC Address</th>
+                    <th>Uptime</th>
+                    <th>Bytes In</th>
+                    <th>Bytes Out</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="users-tbody">
+                <!-- Data will be populated here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshStatus();
+        });
+        
+        function refreshStatus() {
+            // In a real implementation, this would fetch data from the MikroTik API
+            // For demo purposes, we'll simulate the data
+            fetch('/api/hotspot/active')
+                .then(response => response.json())
+                .then(data => {
+                    updateStats(data.stats);
+                    updateUserTable(data.users);
+                })
+                .catch(error => {
+                    console.error('Error fetching hotspot data:', error);
+                    // Show sample data in case of error
+                    showSampleData();
+                });
+        }
+        
+        function updateStats(stats) {
+            document.getElementById('active-users-count').textContent = stats.active_users || 0;
+            document.getElementById('total-bytes-in').textContent = formatBytes(stats.total_bytes_in || 0);
+            document.getElementById('total-bytes-out').textContent = formatBytes(stats.total_bytes_out || 0);
+            document.getElementById('connected-devices').textContent = stats.connected_devices || 0;
+        }
+        
+        function updateUserTable(users) {
+            const tbody = document.getElementById('users-tbody');
+            tbody.innerHTML = '';
+            
+            if (!users || users.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="7" style="text-align:center;">No active users</td>';
+                tbody.appendChild(row);
+                return;
+            }
+            
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.username}</td>
+                    <td>${user.ip_address}</td>
+                    <td>${user.mac_address}</td>
+                    <td>${formatUptime(user.uptime)}</td>
+                    <td class="bytes">${formatBytes(user.bytes_in)}</td>
+                    <td class="bytes">${formatBytes(user.bytes_out)}</td>
+                    <td><span style="color: green;">Active</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        function formatUptime(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            let result = '';
+            if (days > 0) result += days + 'd ';
+            if (hours > 0) result += hours + 'h ';
+            if (minutes > 0) result += minutes + 'm ';
+            result += secs + 's';
+            
+            return result.trim();
+        }
+        
+        function showSampleData() {
+            // Sample statistics
+            const sampleStats = {
+                active_users: 3,
+                total_bytes_in: 123456789,
+                total_bytes_out: 987654321,
+                connected_devices: 3
+            };
+            
+            // Sample user data
+            const sampleUsers = [
+                {
+                    username: 'john_doe',
+                    ip_address: '192.168.88.10',
+                    mac_address: 'AA:BB:CC:DD:EE:FF',
+                    uptime: 7245,
+                    bytes_in: 4567890,
+                    bytes_out: 12345678
+                },
+                {
+                    username: 'jane_smith',
+                    ip_address: '192.168.88.15',
+                    mac_address: '11:22:33:44:55:66',
+                    uptime: 3622,
+                    bytes_in: 2345678,
+                    bytes_out: 8765432
+                },
+                {
+                    username: 'guest_user',
+                    ip_address: '192.168.88.20',
+                    mac_address: '77:88:99:AA:BB:CC',
+                    uptime: 1811,
+                    bytes_in: 123456,
+                    bytes_out: 654321
+                }
+            ];
+            
+            updateStats(sampleStats);
+            updateUserTable(sampleUsers);
+        }
+    </script>
+</body>
+</html>
