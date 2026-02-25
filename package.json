@@ -1,0 +1,19 @@
+{
+  "name": "mikrotik-hotspot-interface",
+  "version": "1.0.0",
+  "description": "A web interface for managing MikroTik hotspot functionality",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1"
+  },
+  "keywords": [
+    "mikrotik",
+    "hotspot",
+    "web-interface"
+  ],
+  "author": "MikroTik Hotspot Interface",
+  "license": "MIT"
+}
